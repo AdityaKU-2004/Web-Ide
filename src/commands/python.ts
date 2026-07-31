@@ -4,5 +4,5 @@ export function handlePythonCommand(args: string[]): string {
   }
 
   const fileName = args[0];
-  return `Executing 'python ${fileName}'...\n[SUCCESS] Script executed without errors.\nOutput: Weather prediction initialized for ${fileName}.`;
+  return `Executing 'python ${fileName}'...\n[SUCCESS] Script executed without errors.`;
 }

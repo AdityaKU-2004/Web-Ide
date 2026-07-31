@@ -28,7 +28,7 @@ export const CreateFileDialog: React.FC = () => {
     if (!name.trim()) return;
     createFileNode(
       name.trim(),
-      createFileDialog.parentId || 'root-weather-app',
+      createFileDialog.parentId,
       createFileDialog.type || 'file'
     );
     setCreateFileDialog({ isOpen: false });

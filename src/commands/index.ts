@@ -32,15 +32,15 @@ export function parseAndExecuteCommand(
     case 'history':
       return { type: 'output', text: handleHistoryCommand(commandHistory) };
     case 'pwd':
-      return { type: 'output', text: '/home/user/workspace/weather-app' };
+      return { type: 'output', text: '/home/user/workspace' };
     case 'whoami':
       return { type: 'output', text: 'pylite-developer' };
     case 'version':
-      return { type: 'output', text: 'PyLite IDE v1.0.0 (Python 3.11.8 Wasm Mock Shell)' };
+      return { type: 'output', text: 'PyLite IDE v1.0.0 (Python 3.11.8 Wasm Shell)' };
     case 'ls':
       return {
         type: 'output',
-        text: 'main.py  api.py  utils.py  config.py  README.md  data/  tests/',
+        text: 'main.py',
       };
     case 'pip':
       if (args[0] === 'install') {

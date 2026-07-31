@@ -62,7 +62,7 @@ export const Titlebar: React.FC = () => {
           <Code2 className="text-[#007ACC] shrink-0" size={16} />
           <span className="text-[#D4D4D4]">PyLite IDE</span>
           <span className="text-[10px] text-[#969696]">
-            — {activeFile ? activeFile.name : 'main.py'} (Weather App)
+            — {activeFile ? activeFile.name : 'Untitled'} (Workspace)
           </span>
         </div>
 
@@ -74,7 +74,7 @@ export const Titlebar: React.FC = () => {
             title="Current Workspace Project"
           >
             <FolderTree size={13} className="text-[#007ACC]" />
-            <span className="font-medium text-[#D4D4D4]">Weather-App-Pro</span>
+            <span className="font-medium text-[#D4D4D4]">Python-Workspace</span>
             <ChevronDown size={12} className="opacity-60" />
           </button>
 
@@ -89,7 +89,7 @@ export const Titlebar: React.FC = () => {
                 onClick={() => setShowProjectMenu(false)}
                 className="w-full text-left px-2 py-1.5 rounded flex items-center justify-between text-xs hover:bg-[#37373D] text-[#D4D4D4] font-semibold"
               >
-                <span>🌤️ Weather-App-Pro</span>
+                <span>🐍 Python-Workspace</span>
                 <span className="text-[10px] text-[#89D185]">Active</span>
               </button>
               <div className="my-1 border-t border-[#454545]" />

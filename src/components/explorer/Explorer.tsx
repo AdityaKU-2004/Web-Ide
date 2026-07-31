@@ -25,7 +25,7 @@ export const Explorer: React.FC = () => {
   } | null>(null);
 
   const rootNodes = files.filter(
-    (f) => !f.parentId || f.parentId === 'root-weather-app'
+    (f) => !f.parentId
   );
 
   const handleContextMenu = (e: React.MouseEvent, node: FileNode) => {

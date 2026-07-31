@@ -4,10 +4,7 @@ import { Bug, Send } from 'lucide-react';
 export const DebugConsole: React.FC = () => {
   const [expressions, setExpressions] = useState<
     { query: string; result: string }[]
-  >([
-    { query: 'DEFAULT_CITY', result: "'San Francisco'" },
-    { query: 'calculate_humidity_index(22.4, 62)', result: "'Optimal / Comfortable'" },
-  ]);
+  >([]);
   const [inputQuery, setInputQuery] = useState('');
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -51,7 +48,7 @@ export const DebugConsole: React.FC = () => {
           type="text"
           value={inputQuery}
           onChange={(e) => setInputQuery(e.target.value)}
-          placeholder="Evaluate Python expression (e.g. weather['temp_c'] * 1.8 + 32)..."
+          placeholder="Evaluate Python expression (e.g. 2 + 2 or sys.version)..."
           className="flex-1 bg-transparent text-xs text-white focus:outline-none font-mono"
         />
         <button type="submit" className="p-1 text-sky-400 hover:text-white">

@@ -8,23 +8,9 @@ export const DebugConsole: React.FC = () => {
     'console'
   );
 
-  const mockVariables = [
-    { name: 'city', type: 'str', value: '"San Francisco"' },
-    { name: 'temp_c', type: 'float', value: '22.4' },
-    { name: 'humidity', type: 'int', value: '62' },
-    { name: 'forecast_days', type: 'list', value: '[25.9, 22.1, 24.8, 23.5, 21.0]' },
-  ];
-
-  const mockBreakpoints = [
-    { file: 'main.py', line: 12, enabled: true },
-    { file: 'api.py', line: 24, enabled: true },
-  ];
-
-  const mockCallStack = [
-    { fn: 'fetch_weather()', file: 'main.py', line: 12 },
-    { fn: 'main()', file: 'main.py', line: 45 },
-    { fn: '<module>', file: 'main.py', line: 52 },
-  ];
+  const mockVariables: { name: string; type: string; value: string }[] = [];
+  const mockBreakpoints: { file: string; line: number; enabled: boolean }[] = [];
+  const mockCallStack: { fn: string; file: string; line: number }[] = [];
 
   return (
     <div className="flex flex-col h-full bg-[#1E1E1E] text-xs font-mono select-none">
@@ -97,59 +83,71 @@ export const DebugConsole: React.FC = () => {
       <div className="flex-1 overflow-y-auto p-3">
         {activeTab === 'console' && (
           <div className="space-y-1.5 text-[#D4D4D4]">
-            <div className="text-[#858585]">py-debug&gt; Connecting to PyLite Wasm Debugger...</div>
-            <div className="text-[#89D185]">py-debug&gt; Debugger attached successfully. Thread ID 0x1a8f</div>
-            <div className="text-[#569CD6]">py-debug&gt; Breakpoint hit at main.py:12 in fetch_weather()</div>
-            <div className="p-2 bg-[#252526] rounded border border-[#333333] text-amber-300">
-              &gt;&gt;&gt; city = "San Francisco"<br />
-              &gt;&gt;&gt; print("Debugging San Francisco")<br />
-              Debugging San Francisco
-            </div>
+            {isDebugMode ? (
+              <>
+                <div className="text-[#858585]">py-debug&gt; Connecting to PyLite Wasm Debugger...</div>
+                <div className="text-[#89D185]">py-debug&gt; Debugger attached successfully. Thread ID 0x1a8f</div>
+              </>
+            ) : (
+              <div className="text-[#858585]">Debugger inactive. Click 'Start Debugger' to inspect code execution.</div>
+            )}
           </div>
         )}
 
         {activeTab === 'variables' && (
           <div className="space-y-1">
             <div className="text-[#858585] text-[11px] mb-2 uppercase font-semibold">Locals & Globals</div>
-            {mockVariables.map((v) => (
-              <div key={v.name} className="flex items-center justify-between p-1.5 bg-[#252526] rounded border border-[#333333]">
-                <span className="text-[#9CDCFE] font-bold">{v.name}</span>
-                <span className="text-[#4EC9B0] text-[11px]">{v.type}</span>
-                <span className="text-[#CE9178]">{v.value}</span>
-              </div>
-            ))}
+            {mockVariables.length === 0 ? (
+              <div className="text-[#858585] text-[11px]">No active scope variables.</div>
+            ) : (
+              mockVariables.map((v) => (
+                <div key={v.name} className="flex items-center justify-between p-1.5 bg-[#252526] rounded border border-[#333333]">
+                  <span className="text-[#9CDCFE] font-bold">{v.name}</span>
+                  <span className="text-[#4EC9B0] text-[11px]">{v.type}</span>
+                  <span className="text-[#CE9178]">{v.value}</span>
+                </div>
+              ))
+            )}
           </div>
         )}
 
         {activeTab === 'breakpoints' && (
           <div className="space-y-1">
             <div className="text-[#858585] text-[11px] mb-2 uppercase font-semibold">Active Breakpoints</div>
-            {mockBreakpoints.map((bp, idx) => (
-              <div key={idx} className="flex items-center justify-between p-1.5 bg-[#252526] rounded border border-[#333333]">
-                <div className="flex items-center gap-2">
-                  <Circle size={10} className="fill-[#F44747] text-[#F44747]" />
-                  <span className="text-white">{bp.file}</span>
+            {mockBreakpoints.length === 0 ? (
+              <div className="text-[#858585] text-[11px]">No breakpoints set in gutter.</div>
+            ) : (
+              mockBreakpoints.map((bp, idx) => (
+                <div key={idx} className="flex items-center justify-between p-1.5 bg-[#252526] rounded border border-[#333333]">
+                  <div className="flex items-center gap-2">
+                    <Circle size={10} className="fill-[#F44747] text-[#F44747]" />
+                    <span className="text-white">{bp.file}</span>
+                  </div>
+                  <span className="text-[#007ACC]">Line {bp.line}</span>
                 </div>
-                <span className="text-[#007ACC]">Line {bp.line}</span>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         )}
 
         {activeTab === 'stack' && (
           <div className="space-y-1">
-            <div className="text-[#858585] text-[11px] mb-2 uppercase font-semibold">Call Stack Frames (Thread 0)</div>
-            {mockCallStack.map((frame, idx) => (
-              <div key={idx} className="flex items-center justify-between p-1.5 bg-[#252526] rounded border border-[#333333]">
-                <div className="flex items-center gap-2">
-                  <Layers size={12} className="text-[#569CD6]" />
-                  <span className="text-[#DCDCAA] font-bold">{frame.fn}</span>
+            <div className="text-[#858585] text-[11px] mb-2 uppercase font-semibold">Call Stack Frames</div>
+            {mockCallStack.length === 0 ? (
+              <div className="text-[#858585] text-[11px]">No active call stack frames.</div>
+            ) : (
+              mockCallStack.map((frame, idx) => (
+                <div key={idx} className="flex items-center justify-between p-1.5 bg-[#252526] rounded border border-[#333333]">
+                  <div className="flex items-center gap-2">
+                    <Layers size={12} className="text-[#569CD6]" />
+                    <span className="text-[#DCDCAA] font-bold">{frame.fn}</span>
+                  </div>
+                  <span className="text-[#858585] text-[11px]">
+                    {frame.file}:{frame.line}
+                  </span>
                 </div>
-                <span className="text-[#858585] text-[11px]">
-                  {frame.file}:{frame.line}
-                </span>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         )}
       </div>

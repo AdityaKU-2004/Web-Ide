@@ -9,7 +9,7 @@ interface PromptProps {
 export const Prompt: React.FC<PromptProps> = ({
   user = 'user',
   host = 'pylite',
-  path = '~/weather-app',
+  path = '~/workspace',
 }) => {
   return (
     <span className="font-mono text-xs select-none">

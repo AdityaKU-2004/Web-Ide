@@ -157,8 +157,6 @@ export const useIDEStore = create<IDEState>((set, get) => ({
   activeFileId: 'file-main-py',
   openTabs: [
     { fileId: 'file-main-py', isPinned: true },
-    { fileId: 'file-api-py' },
-    { fileId: 'file-readme-md' },
   ],
 
   setFiles: (files) => {
@@ -256,12 +254,12 @@ export const useIDEStore = create<IDEState>((set, get) => ({
     });
   },
 
-  createFileNode: (name, parentId = 'root-weather-app', type = 'file') => {
+  createFileNode: (name, parentId, type = 'file') => {
     const { files, addToast } = get();
     const id = `file-${Date.now()}`;
-    const parentFolder = files.find((f) => f.id === parentId) || files[0];
-    const parentPath = parentFolder ? parentFolder.path : '/Weather App';
-    const filePath = `${parentPath}/${name}`;
+    const parentFolder = parentId ? files.find((f) => f.id === parentId) : undefined;
+    const parentPath = parentFolder ? parentFolder.path : '';
+    const filePath = parentPath ? `${parentPath}/${name}` : `/${name}`;
 
     const extension = name.split('.').pop()?.toLowerCase();
     let language = 'python';
@@ -394,15 +392,13 @@ export const useIDEStore = create<IDEState>((set, get) => ({
       activeFileId: 'file-main-py',
       openTabs: [
         { fileId: 'file-main-py', isPinned: true },
-        { fileId: 'file-api-py' },
-        { fileId: 'file-readme-md' },
       ],
     });
     saveAllFilesToDB(INITIAL_FILES);
     get().addToast({
       type: 'success',
       title: 'Workspace Reset',
-      message: 'Demo project files restored to original state',
+      message: 'Workspace restored to default state',
     });
   },
 
@@ -454,7 +450,7 @@ export const useIDEStore = create<IDEState>((set, get) => ({
     {
       id: 'term-2',
       type: 'system',
-      text: "Type 'help' or 'python main.py' to get started.",
+      text: "Type 'help' or run a script to get started.",
       timestamp: '12:00:01',
     },
   ],
