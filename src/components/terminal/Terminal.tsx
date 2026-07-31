@@ -1,0 +1,125 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { useIDEStore } from '../../store/useIDEStore';
+import { TerminalHeader } from './TerminalHeader';
+import { History } from './History';
+import { CommandInput } from './CommandInput';
+import { parseAndExecuteCommand } from '../../commands';
+
+export const Terminal: React.FC = () => {
+  const {
+    terminalEntries,
+    addTerminalEntry,
+    clearTerminal,
+    addToast,
+  } = useIDEStore();
+
+  const [terminals, setTerminals] = useState([
+    { id: 'term-main', name: '1: bash (pylite-env)' },
+    { id: 'term-python', name: '2: python shell' },
+  ]);
+  const [activeTerminalId, setActiveTerminalId] = useState('term-main');
+  const [commandHistory, setCommandHistory] = useState<string[]>([]);
+  const [historyIndex, setHistoryIndex] = useState<number>(-1);
+
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [terminalEntries]);
+
+  const handleCommandSubmit = (command: string) => {
+    // Save to history
+    setCommandHistory((prev) => [...prev, command]);
+    setHistoryIndex(-1);
+
+    // Add user input entry
+    addTerminalEntry({
+      type: 'input',
+      text: command,
+    });
+
+    // Execute via modular command parser
+    const result = parseAndExecuteCommand(command, commandHistory);
+
+    if (result.type === 'clear') {
+      clearTerminal();
+    } else {
+      addTerminalEntry({
+        type: result.type,
+        text: result.text,
+      });
+    }
+  };
+
+  const handleKeyDownHistory = (direction: 'up' | 'down') => {
+    if (commandHistory.length === 0) return null;
+
+    let newIdx = historyIndex;
+    if (direction === 'up') {
+      if (historyIndex === -1) {
+        newIdx = commandHistory.length - 1;
+      } else if (historyIndex > 0) {
+        newIdx = historyIndex - 1;
+      }
+    } else if (direction === 'down') {
+      if (historyIndex !== -1) {
+        if (historyIndex < commandHistory.length - 1) {
+          newIdx = historyIndex + 1;
+        } else {
+          newIdx = -1;
+        }
+      }
+    }
+
+    setHistoryIndex(newIdx);
+    return newIdx === -1 ? '' : commandHistory[newIdx];
+  };
+
+  const handleCopyAll = () => {
+    const text = terminalEntries.map((e) => e.text).join('\n');
+    navigator.clipboard.writeText(text);
+    addToast({
+      type: 'info',
+      title: 'Terminal Copied',
+      message: 'Terminal output copied to clipboard',
+    });
+  };
+
+  const handleNewTerminal = () => {
+    const id = `term-${Date.now()}`;
+    const name = `${terminals.length + 1}: bash`;
+    setTerminals([...terminals, { id, name }]);
+    setActiveTerminalId(id);
+  };
+
+  const handleCloseTerminal = (id: string) => {
+    const filtered = terminals.filter((t) => t.id !== id);
+    setTerminals(filtered);
+    if (activeTerminalId === id && filtered.length > 0) {
+      setActiveTerminalId(filtered[0].id);
+    }
+  };
+
+  return (
+    <div className="flex flex-col h-full bg-[#1E1E1E] text-[#D4D4D4]">
+      <TerminalHeader
+        terminals={terminals}
+        activeTerminalId={activeTerminalId}
+        onSelectTerminal={setActiveTerminalId}
+        onNewTerminal={handleNewTerminal}
+        onCloseTerminal={handleCloseTerminal}
+        onClear={clearTerminal}
+        onCopyAll={handleCopyAll}
+      />
+
+      <div className="flex-1 overflow-y-auto p-3 font-mono text-xs">
+        <History entries={terminalEntries} />
+        <CommandInput
+          onSubmit={handleCommandSubmit}
+          onKeyDownHistory={handleKeyDownHistory}
+        />
+        <div ref={bottomRef} />
+      </div>
+    </div>
+  );
+};

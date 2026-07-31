@@ -13,8 +13,8 @@ import { THEMES } from '../../constants/themes';
 import { BottomTab } from '../../types';
 import { MockTerminal } from '../terminal/MockTerminal';
 import { OutputPanel } from '../output/OutputPanel';
-import { ProblemsPanel } from './ProblemsPanel';
-import { DebugConsole } from './DebugConsole';
+import { ProblemsPanel } from '../problems/ProblemsPanel';
+import { DebugConsole } from '../debug/DebugConsole';
 
 export const BottomPanel: React.FC = () => {
   const {
