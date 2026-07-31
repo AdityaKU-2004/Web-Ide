@@ -1,12 +1,16 @@
 export type ThemeId = 
   | 'vs-dark' 
+  | 'vs-light' 
   | 'github-dark' 
+  | 'github-light' 
   | 'one-dark' 
   | 'dracula' 
   | 'nord' 
-  | 'light' 
+  | 'tokyo-night' 
   | 'cyber-blue' 
-  | 'glass-black';
+  | 'glass-black' 
+  | 'glass-green' 
+  | 'glass-purple';
 
 export interface ThemeConfig {
   id: ThemeId;
@@ -35,6 +39,27 @@ export interface ThemeConfig {
     badgeText: string;
   };
   monacoTheme: string;
+}
+
+export type SettingsCategory = 
+  | 'appearance' 
+  | 'editor' 
+  | 'explorer' 
+  | 'terminal' 
+  | 'accessibility' 
+  | 'keyboard' 
+  | 'storage' 
+  | 'performance' 
+  | 'experimental' 
+  | 'about';
+
+export interface KeyboardShortcut {
+  id: string;
+  commandId: string;
+  label: string;
+  category: string;
+  keyCombo: string;
+  isCustom?: boolean;
 }
 
 export interface FileNode {

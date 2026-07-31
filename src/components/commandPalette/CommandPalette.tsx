@@ -1,184 +1,124 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import {
-  Command,
-  Play,
-  Bug,
-  Settings,
-  FilePlus,
-  FolderPlus,
-  Moon,
-  RotateCcw,
-  Terminal,
-  Download,
-  Info,
-  Trash2,
-  Edit2,
-  Code2,
-} from 'lucide-react';
 import { useIDEStore } from '../../store/useIDEStore';
-import { THEMES } from '../../constants/themes';
-import { CommandItem, ThemeId } from '../../types';
+import { useCommandStore } from '../../store/useCommandStore';
+import { commandService } from '../../services/commandService';
+import { fuzzyMatch } from '../../utils/fuzzySearch';
+import { CommandItem as CommandItemType } from '../../types';
+import { CommandInput } from './CommandInput';
+import { CommandList } from './CommandList';
+import { CommandFooter } from './CommandFooter';
 
 export const CommandPalette: React.FC = () => {
+  const { commandPaletteOpen, setCommandPaletteOpen } = useIDEStore();
   const {
-    commandPaletteOpen,
-    setCommandPaletteOpen,
-    theme: themeId,
-    setTheme,
-    runCurrentFile,
-    debugCurrentFile,
-    setSettingsDialogOpen,
-    setAboutDialogOpen,
-    setCreateFileDialog,
-    resetToDemoProject,
-    clearTerminal,
-    settings,
-    updateSettings,
-    addToast,
-  } = useIDEStore();
+    recentCommandIds,
+    pinnedCommandIds,
+    addRecentCommand,
+    selectedIndex,
+    setSelectedIndex,
+  } = useCommandStore();
 
-  const theme = THEMES[themeId] || THEMES['vs-dark'];
   const [query, setQuery] = useState('');
-  const [selectedIndex, setSelectedIndex] = useState(0);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const listRef = useRef<HTMLDivElement | null>(null);
 
-  const commandList: CommandItem[] = [
-    {
-      id: 'cmd-run',
-      title: 'Run File',
-      category: 'Execution',
-      shortcut: 'Ctrl+Enter',
-      icon: 'play',
-      action: () => runCurrentFile(),
-    },
-    {
-      id: 'cmd-debug',
-      title: 'Debug File',
-      category: 'Execution',
-      icon: 'bug',
-      action: () => debugCurrentFile(),
-    },
-    {
-      id: 'cmd-new-file',
-      title: 'Create File',
-      category: 'Workspace',
-      shortcut: 'Ctrl+N',
-      icon: 'file-plus',
-      action: () => setCreateFileDialog({ isOpen: true, type: 'file' }),
-    },
-    {
-      id: 'cmd-new-folder',
-      title: 'Create Folder',
-      category: 'Workspace',
-      icon: 'folder-plus',
-      action: () => setCreateFileDialog({ isOpen: true, type: 'folder' }),
-    },
-    {
-      id: 'cmd-settings',
-      title: 'Open Settings',
-      category: 'Preferences',
-      shortcut: 'Ctrl+,',
-      icon: 'settings',
-      action: () => setSettingsDialogOpen(true),
-    },
-    {
-      id: 'cmd-toggle-minimap',
-      title: 'Toggle Minimap',
-      category: 'Editor',
-      action: () => updateSettings({ minimap: !settings.minimap }),
-    },
-    {
-      id: 'cmd-toggle-wrap',
-      title: 'Toggle Word Wrap',
-      category: 'Editor',
-      action: () => updateSettings({ wordWrap: settings.wordWrap === 'on' ? 'off' : 'on' }),
-    },
-    {
-      id: 'cmd-theme-vs-dark',
-      title: 'Theme: VS Dark',
-      category: 'Themes',
-      action: () => setTheme('vs-dark'),
-    },
-    {
-      id: 'cmd-theme-github',
-      title: 'Theme: GitHub Dark',
-      category: 'Themes',
-      action: () => setTheme('github-dark'),
-    },
-    {
-      id: 'cmd-theme-dracula',
-      title: 'Theme: Dracula',
-      category: 'Themes',
-      action: () => setTheme('dracula'),
-    },
-    {
-      id: 'cmd-theme-nord',
-      title: 'Theme: Nord Frost',
-      category: 'Themes',
-      action: () => setTheme('nord'),
-    },
-    {
-      id: 'cmd-theme-cyber',
-      title: 'Theme: Cyber Blue',
-      category: 'Themes',
-      action: () => setTheme('cyber-blue'),
-    },
-    {
-      id: 'cmd-theme-glass',
-      title: 'Theme: Glass Black',
-      category: 'Themes',
-      action: () => setTheme('glass-black'),
-    },
-    {
-      id: 'cmd-clear-terminal',
-      title: 'Clear Terminal Output',
-      category: 'Terminal',
-      action: () => clearTerminal(),
-    },
-    {
-      id: 'cmd-reset-demo',
-      title: 'Reset Demo Workspace',
-      category: 'Workspace',
-      action: () => resetToDemoProject(),
-    },
-    {
-      id: 'cmd-about',
-      title: 'About PyLite IDE',
-      category: 'System',
-      action: () => setAboutDialogOpen(true),
-    },
-  ];
+  const allCommands = useMemo(() => commandService.getAllCommands(), []);
 
-  const filteredCommands = commandList.filter((cmd) =>
-    cmd.title.toLowerCase().includes(query.toLowerCase()) ||
-    cmd.category.toLowerCase().includes(query.toLowerCase())
-  );
+  // Filter & match commands
+  const matchedCommands = useMemo(() => {
+    if (!query.trim()) return [];
 
+    const results: { command: CommandItemType; matchedIndices: number[]; score: number }[] = [];
+
+    allCommands.forEach((cmd) => {
+      const matchTitle = fuzzyMatch(query, cmd.title);
+      const matchCategory = fuzzyMatch(query, cmd.category);
+
+      if (matchTitle) {
+        results.push({
+          command: cmd,
+          matchedIndices: matchTitle.matchedIndices,
+          score: matchTitle.score + 10,
+        });
+      } else if (matchCategory) {
+        results.push({
+          command: cmd,
+          matchedIndices: [],
+          score: matchCategory.score,
+        });
+      }
+    });
+
+    return results.sort((a, b) => b.score - a.score);
+  }, [query, allCommands]);
+
+  // Pinned and recent items for empty query
+  const pinnedCommands = useMemo(() => {
+    return pinnedCommandIds
+      .map((id) => allCommands.find((c) => c.id === id))
+      .filter((c): c is CommandItemType => Boolean(c));
+  }, [pinnedCommandIds, allCommands]);
+
+  const recentCommands = useMemo(() => {
+    return recentCommandIds
+      .filter((id) => !pinnedCommandIds.includes(id))
+      .map((id) => allCommands.find((c) => c.id === id))
+      .filter((c): c is CommandItemType => Boolean(c));
+  }, [recentCommandIds, pinnedCommandIds, allCommands]);
+
+  const totalNavigableCount = useMemo(() => {
+    if (query.trim()) {
+      return matchedCommands.length;
+    }
+    return pinnedCommands.length + recentCommands.length;
+  }, [query, matchedCommands, pinnedCommands, recentCommands]);
+
+  // Reset selected index when query changes
+  useEffect(() => {
+    setSelectedIndex(0);
+  }, [query, setSelectedIndex]);
+
+  // Auto focus input when opened
   useEffect(() => {
     if (commandPaletteOpen) {
-      setTimeout(() => inputRef.current?.focus(), 50);
       setQuery('');
       setSelectedIndex(0);
+      setTimeout(() => inputRef.current?.focus(), 50);
     }
-  }, [commandPaletteOpen]);
+  }, [commandPaletteOpen, setSelectedIndex]);
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
+  // Execute selected command
+  const handleExecute = (command: CommandItemType) => {
+    addRecentCommand(command.id);
+    setCommandPaletteOpen(false);
+    setTimeout(() => {
+      command.action();
+    }, 50);
+  };
+
+  // Keyboard navigation
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setSelectedIndex((prev) => (prev + 1) % Math.max(1, filteredCommands.length));
+      setSelectedIndex((prev) => (totalNavigableCount > 0 ? (prev + 1) % totalNavigableCount : 0));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       setSelectedIndex((prev) =>
-        prev === 0 ? Math.max(0, filteredCommands.length - 1) : prev - 1
+        totalNavigableCount > 0 ? (prev - 1 + totalNavigableCount) % totalNavigableCount : 0
       );
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      if (filteredCommands[selectedIndex]) {
-        filteredCommands[selectedIndex].action();
-        setCommandPaletteOpen(false);
+      if (query.trim() && matchedCommands[selectedIndex]) {
+        handleExecute(matchedCommands[selectedIndex].command);
+      } else if (!query.trim()) {
+        const combined = [...pinnedCommands, ...recentCommands];
+        if (combined[selectedIndex]) {
+          handleExecute(combined[selectedIndex]);
+        }
       }
     } else if (e.key === 'Escape') {
+      e.preventDefault();
       setCommandPaletteOpen(false);
     }
   };
@@ -187,79 +127,43 @@ export const CommandPalette: React.FC = () => {
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4 bg-black/60 backdrop-blur-sm select-none">
+      <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4">
+        {/* Backdrop */}
         <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: -20 }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onClick={() => setCommandPaletteOpen(false)}
+          className="fixed inset-0 bg-black/65 backdrop-blur-sm"
+        />
+
+        {/* Command Palette Card */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.96, y: -10 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: -20 }}
-          transition={{ duration: 0.15 }}
-          className="w-full max-w-xl rounded-xl shadow-2xl border overflow-hidden flex flex-col backdrop-blur-xl"
-          style={{
-            backgroundColor: theme.colors.bgHeader,
-            borderColor: theme.colors.border,
-            color: theme.colors.textPrimary,
-          }}
+          exit={{ opacity: 0, scale: 0.96, y: -10 }}
+          transition={{ duration: 0.15, ease: 'easeOut' }}
+          className="relative w-full max-w-xl bg-slate-900/95 border border-slate-700/80 rounded-xl shadow-2xl overflow-hidden backdrop-blur-xl z-10"
         >
-          {/* Search Header */}
-          <div className="flex items-center px-4 py-3 border-b border-white/10 gap-3">
-            <Command size={18} className="text-sky-400 shrink-0" />
-            <input
-              ref={inputRef}
-              type="text"
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setSelectedIndex(0);
-              }}
-              onKeyDown={handleKeyDown}
-              placeholder="Type a command or search..."
-              className="flex-1 bg-transparent text-sm focus:outline-none font-sans placeholder:text-muted-foreground"
-            />
-            <kbd className="px-1.5 py-0.5 rounded text-[10px] bg-white/10 text-muted-foreground border border-white/10">
-              ESC
-            </kbd>
-          </div>
+          <CommandInput
+            value={query}
+            onChange={setQuery}
+            onKeyDown={handleKeyDown}
+            inputRef={inputRef}
+          />
 
-          {/* Commands List */}
-          <div className="max-h-80 overflow-y-auto p-2 space-y-1">
-            {filteredCommands.length === 0 ? (
-              <div className="p-4 text-center text-xs text-muted-foreground">
-                No matching commands found.
-              </div>
-            ) : (
-              filteredCommands.map((cmd, idx) => {
-                const isSelected = idx === selectedIndex;
-                return (
-                  <div
-                    key={cmd.id}
-                    onClick={() => {
-                      cmd.action();
-                      setCommandPaletteOpen(false);
-                    }}
-                    onMouseEnter={() => setSelectedIndex(idx)}
-                    className={`flex items-center justify-between px-3 py-2 rounded-lg cursor-pointer text-xs transition-colors ${
-                      isSelected
-                        ? 'bg-sky-500/20 text-sky-300 font-semibold border border-sky-500/30'
-                        : 'hover:bg-white/5 text-muted-foreground hover:text-white'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <span className="text-[10px] font-mono uppercase bg-white/10 px-1.5 py-0.5 rounded text-muted-foreground">
-                        {cmd.category}
-                      </span>
-                      <span>{cmd.title}</span>
-                    </div>
+          <CommandList
+            searchQuery={query}
+            matchedCommands={matchedCommands}
+            pinnedCommands={pinnedCommands}
+            recentCommands={recentCommands}
+            selectedIndex={selectedIndex}
+            onSelectCommand={handleExecute}
+            onHoverIndex={setSelectedIndex}
+            listRef={listRef}
+          />
 
-                    {cmd.shortcut && (
-                      <kbd className="px-1.5 py-0.5 rounded text-[10px] bg-white/10 font-mono text-amber-300 border border-white/10">
-                        {cmd.shortcut}
-                      </kbd>
-                    )}
-                  </div>
-                );
-              })
-            )}
-          </div>
+          <CommandFooter />
         </motion.div>
       </div>
     </AnimatePresence>
