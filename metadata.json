@@ -1,0 +1,6 @@
+{
+  "name": "PyLite IDE",
+  "description": "A lightweight, VS Code inspired Python IDE optimized for the browser",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
