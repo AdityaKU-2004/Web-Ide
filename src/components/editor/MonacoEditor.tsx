@@ -19,6 +19,7 @@ export const MonacoEditor: React.FC = () => {
     openFileInTab,
     openTabs,
     setActiveFile,
+    gotoLocation,
   } = useIDEStore();
 
   const theme = THEMES[themeId] || THEMES['vs-dark'];
@@ -180,6 +181,41 @@ export const MonacoEditor: React.FC = () => {
       }
     };
   }, [activeFileId]);
+
+  // Handle Jump to line location (e.g. from Search)
+  useEffect(() => {
+    if (!editorRef.current || !gotoLocation || !activeFile) return;
+
+    if (gotoLocation.fileId === activeFile.id) {
+      const line = gotoLocation.line;
+      const column = gotoLocation.column || 1;
+
+      editorRef.current.revealLineInCenter(line);
+      editorRef.current.setPosition({ lineNumber: line, column });
+      editorRef.current.focus();
+
+      if (monacoRef.current) {
+        const decorations = editorRef.current.deltaDecorations(
+          [],
+          [
+            {
+              range: new monacoRef.current.Range(line, 1, line, 1),
+              options: {
+                isWholeLine: true,
+                className: 'bg-sky-500/30 border-l-2 border-sky-400',
+              },
+            },
+          ]
+        );
+
+        setTimeout(() => {
+          if (editorRef.current) {
+            editorRef.current.deltaDecorations(decorations, []);
+          }
+        }, 2000);
+      }
+    }
+  }, [gotoLocation, activeFileId]);
 
   // Determine monaco theme name based on theme config
   const getMonacoThemeName = () => {

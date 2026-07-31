@@ -153,14 +153,6 @@ export const Titlebar: React.FC = () => {
 
         <div className="w-px h-4 bg-[#454545] mx-0.5" />
 
-        {/* User Profile Avatar */}
-        <div
-          className="w-6 h-6 rounded-full bg-[#512DA8] flex items-center justify-center text-[10px] font-bold text-white shadow"
-          title="Logged in as User"
-        >
-          JD
-        </div>
-
         {/* Theme Dropdown */}
         <div className="relative">
           <button

@@ -3,14 +3,14 @@ import { Search, Replace, CaseSensitive, WholeWord, Regex, ArrowRight } from 'lu
 import { useIDEStore } from '../../store/useIDEStore';
 
 export const SearchPanel: React.FC = () => {
-  const { files, openFileInTab, addToast } = useIDEStore();
+  const { files, openFileInTab, setGotoLocation, updateFileContent, addToast } = useIDEStore();
   const [searchTerm, setSearchTerm] = useState('');
   const [replaceTerm, setReplaceTerm] = useState('');
   const [isCaseSensitive, setIsCaseSensitive] = useState(false);
   const [isWholeWord, setIsWholeWord] = useState(false);
   const [isRegex, setIsRegex] = useState(false);
 
-  // Search logic across mock file contents
+  // Search logic across file contents
   const results = searchTerm
     ? files
         .filter((f) => f.type === 'file' && f.content)
@@ -21,11 +21,17 @@ export const SearchPanel: React.FC = () => {
             let match = false;
             if (isRegex) {
               try {
-                const re = new RegExp(searchTerm, isCaseSensitive ? '' : 'i');
+                const flags = isCaseSensitive ? '' : 'i';
+                const pattern = isWholeWord ? `\\b${searchTerm}\\b` : searchTerm;
+                const re = new RegExp(pattern, flags);
                 match = re.test(line);
               } catch {
                 match = false;
               }
+            } else if (isWholeWord) {
+              const flags = isCaseSensitive ? '' : 'i';
+              const re = new RegExp(`\\b${searchTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, flags);
+              match = re.test(line);
             } else if (isCaseSensitive) {
               match = line.includes(searchTerm);
             } else {
@@ -40,12 +46,46 @@ export const SearchPanel: React.FC = () => {
         })
     : [];
 
+  const handleResultClick = (fileId: string, lineNum: number) => {
+    openFileInTab(fileId);
+    setGotoLocation({ fileId, line: lineNum });
+  };
+
   const handleReplaceAll = () => {
     if (!searchTerm) return;
+    let count = 0;
+
+    results.forEach(({ file }) => {
+      if (!file.content) return;
+      let newContent = file.content;
+      let flags = 'g';
+      if (!isCaseSensitive) flags += 'i';
+
+      let pattern = searchTerm;
+      if (!isRegex) {
+        pattern = searchTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      }
+      if (isWholeWord) {
+        pattern = `\\b${pattern}\\b`;
+      }
+
+      try {
+        const re = new RegExp(pattern, flags);
+        const matchesCount = (file.content.match(re) || []).length;
+        if (matchesCount > 0) {
+          newContent = file.content.replace(re, replaceTerm);
+          updateFileContent(file.id, newContent);
+          count += matchesCount;
+        }
+      } catch (err) {
+        console.error('Replace error:', err);
+      }
+    });
+
     addToast({
       type: 'success',
       title: 'Replace Complete',
-      message: `Replaced occurrences of '${searchTerm}' with '${replaceTerm}'`,
+      message: `Replaced ${count} occurrences of '${searchTerm}' with '${replaceTerm}'`,
     });
   };
 
@@ -64,13 +104,13 @@ export const SearchPanel: React.FC = () => {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search in all files..."
-            className="w-full pl-8 pr-16 py-1.5 bg-white/5 rounded border border-white/10 text-xs focus:outline-none focus:border-sky-500/50"
+            className="w-full pl-8 pr-20 py-1.5 bg-white/5 rounded border border-white/10 text-xs focus:outline-none focus:border-sky-500/50"
           />
           <div className="absolute right-1.5 flex items-center gap-0.5">
             <button
               onClick={() => setIsCaseSensitive(!isCaseSensitive)}
               className={`p-1 rounded text-[10px] transition-colors ${
-                isCaseSensitive ? 'bg-sky-500/30 text-sky-300' : 'text-muted-foreground hover:bg-white/10'
+                isCaseSensitive ? 'bg-sky-500/30 text-sky-300 font-bold' : 'text-muted-foreground hover:bg-white/10'
               }`}
               title="Match Case"
             >
@@ -79,7 +119,7 @@ export const SearchPanel: React.FC = () => {
             <button
               onClick={() => setIsWholeWord(!isWholeWord)}
               className={`p-1 rounded text-[10px] transition-colors ${
-                isWholeWord ? 'bg-sky-500/30 text-sky-300' : 'text-muted-foreground hover:bg-white/10'
+                isWholeWord ? 'bg-sky-500/30 text-sky-300 font-bold' : 'text-muted-foreground hover:bg-white/10'
               }`}
               title="Match Whole Word"
             >
@@ -88,7 +128,7 @@ export const SearchPanel: React.FC = () => {
             <button
               onClick={() => setIsRegex(!isRegex)}
               className={`p-1 rounded text-[10px] transition-colors ${
-                isRegex ? 'bg-sky-500/30 text-sky-300' : 'text-muted-foreground hover:bg-white/10'
+                isRegex ? 'bg-sky-500/30 text-sky-300 font-bold' : 'text-muted-foreground hover:bg-white/10'
               }`}
               title="Use Regular Expression"
             >
@@ -109,7 +149,7 @@ export const SearchPanel: React.FC = () => {
           />
           <button
             onClick={handleReplaceAll}
-            className="absolute right-1.5 p-1 rounded hover:bg-white/10 text-sky-400"
+            className="absolute right-1.5 p-1 rounded hover:bg-white/10 text-sky-400 hover:text-sky-300 transition-colors"
             title="Replace All"
           >
             <ArrowRight size={13} />
@@ -118,8 +158,12 @@ export const SearchPanel: React.FC = () => {
       </div>
 
       {/* Results Header */}
-      <div className="text-[11px] font-medium text-muted-foreground mb-2">
-        {searchTerm ? `${results.reduce((acc, r) => acc + r.matches.length, 0)} results in ${results.length} files` : 'Type to search...'}
+      <div className="text-[11px] font-medium text-muted-foreground mb-2 flex items-center justify-between">
+        <span>
+          {searchTerm
+            ? `${results.reduce((acc, r) => acc + r.matches.length, 0)} results in ${results.length} files`
+            : 'Type to search...'}
+        </span>
       </div>
 
       {/* Results Tree */}
@@ -127,7 +171,7 @@ export const SearchPanel: React.FC = () => {
         {results.map(({ file, matches }) => (
           <div key={file.id} className="border border-white/5 rounded p-2 bg-white/5">
             <button
-              onClick={() => openFileInTab(file.id)}
+              onClick={() => handleResultClick(file.id, matches[0]?.lineNum || 1)}
               className="font-semibold text-sky-300 hover:underline mb-1 text-left w-full truncate block"
             >
               📄 {file.name} ({matches.length})
@@ -136,10 +180,10 @@ export const SearchPanel: React.FC = () => {
               {matches.map((m, idx) => (
                 <div
                   key={idx}
-                  onClick={() => openFileInTab(file.id)}
-                  className="flex items-center gap-2 text-[11px] font-mono hover:bg-white/10 p-1 rounded cursor-pointer text-muted-foreground hover:text-white"
+                  onClick={() => handleResultClick(file.id, m.lineNum)}
+                  className="flex items-center gap-2 text-[11px] font-mono hover:bg-white/10 p-1.5 rounded cursor-pointer text-muted-foreground hover:text-white transition-colors"
                 >
-                  <span className="text-amber-400 shrink-0">L{m.lineNum}:</span>
+                  <span className="text-amber-400 shrink-0 font-bold">L{m.lineNum}:</span>
                   <span className="truncate">{m.lineText}</span>
                 </div>
               ))}

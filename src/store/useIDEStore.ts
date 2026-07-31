@@ -112,6 +112,10 @@ interface IDEState {
   // Search filter query
   searchQuery: string;
   setSearchQuery: (query: string) => void;
+
+  // Navigation / Jump to line location
+  gotoLocation: { fileId: string; line: number; column?: number; timestamp: number } | null;
+  setGotoLocation: (loc: { fileId: string; line: number; column?: number }) => void;
 }
 
 const DEFAULT_SETTINGS: EditorSettings = {
@@ -620,4 +624,14 @@ export const useIDEStore = create<IDEState>((set, get) => ({
   // Search filter query
   searchQuery: '',
   setSearchQuery: (query) => set({ searchQuery: query }),
+
+  // Navigation / Jump to line location
+  gotoLocation: null,
+  setGotoLocation: (loc) =>
+    set({
+      gotoLocation: {
+        ...loc,
+        timestamp: Date.now(),
+      },
+    }),
 }));
