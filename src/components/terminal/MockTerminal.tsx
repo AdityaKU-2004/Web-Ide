@@ -160,15 +160,15 @@ export const MockTerminal: React.FC = () => {
       </div>
 
       {/* Command Input Bar */}
-      <form onSubmit={handleCommandSubmit} className="flex items-center gap-2 p-2 bg-black/60 border-t border-white/5">
-        <span className="text-emerald-400 font-bold select-none pl-1">bash$&nbsp;</span>
+      <form onSubmit={handleCommandSubmit} className="flex items-center gap-2 p-2 bg-[#1E1E1E] border-t border-[#333333]">
+        <span className="text-[#89D185] font-bold select-none pl-1">(pylite-env) user@pylite:~/weather-app$&nbsp;</span>
         <input
           type="text"
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder="Type python command or 'help'..."
-          className="flex-1 bg-transparent text-xs text-white focus:outline-none font-mono"
+          className="flex-1 bg-transparent text-xs text-[#DCDCAA] focus:outline-none font-mono"
         />
       </form>
     </div>

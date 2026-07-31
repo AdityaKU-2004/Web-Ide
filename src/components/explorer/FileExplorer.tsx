@@ -27,10 +27,10 @@ interface FileItemProps {
 
 const getFileIcon = (fileName: string) => {
   const ext = fileName.split('.').pop()?.toLowerCase();
-  if (ext === 'py') return <FileCode2 size={15} className="text-amber-400 shrink-0" />;
-  if (ext === 'md') return <FileText size={15} className="text-sky-400 shrink-0" />;
-  if (ext === 'json' || ext === 'txt') return <FileText size={15} className="text-emerald-400 shrink-0" />;
-  return <FileText size={15} className="text-muted-foreground shrink-0" />;
+  if (ext === 'py') return <FileCode2 size={15} className="text-[#3572A5] shrink-0" />;
+  if (ext === 'md') return <FileText size={15} className="text-[#757575] shrink-0" />;
+  if (ext === 'json' || ext === 'txt') return <FileText size={15} className="text-[#D16D6D] shrink-0" />;
+  return <FileText size={15} className="text-[#BBBBBB] shrink-0" />;
 };
 
 const FileItem: React.FC<FileItemProps> = ({ node, depth = 0, onContextMenu }) => {
@@ -39,9 +39,7 @@ const FileItem: React.FC<FileItemProps> = ({ node, depth = 0, onContextMenu }) =
     activeFileId,
     openFileInTab,
     toggleFolderOpen,
-    theme: themeId,
   } = useIDEStore();
-  const theme = THEMES[themeId] || THEMES['vs-dark'];
 
   const isActive = activeFileId === node.id;
   const isFolder = node.type === 'folder';
@@ -61,25 +59,25 @@ const FileItem: React.FC<FileItemProps> = ({ node, depth = 0, onContextMenu }) =
           }
         }}
         onContextMenu={(e) => onContextMenu(e, node)}
-        className={`group flex items-center justify-between px-2 py-1 cursor-pointer text-xs select-none transition-colors rounded ${
+        className={`group flex items-center justify-between px-2 py-1 cursor-pointer text-[13px] select-none transition-colors rounded ${
           isActive
-            ? 'bg-sky-500/20 text-sky-300 font-medium'
-            : 'hover:bg-white/5 text-muted-foreground hover:text-white'
+            ? 'bg-[#37373D] text-white font-semibold'
+            : 'hover:bg-[#2A2D2E] text-[#BBBBBB] hover:text-white'
         }`}
-        style={{ paddingLeft: `${depth * 14 + 10}px` }}
+        style={{ paddingLeft: `${depth * 12 + 8}px` }}
       >
-        <div className="flex items-center gap-1.5 min-w-0">
+        <div className="flex items-center gap-2 min-w-0 pr-1">
           {isFolder ? (
             <>
               {node.isOpen ? (
-                <ChevronDown size={14} className="shrink-0 opacity-70" />
+                <ChevronDown size={14} className="shrink-0 text-[#BBBBBB]" />
               ) : (
-                <ChevronRight size={14} className="shrink-0 opacity-70" />
+                <ChevronRight size={14} className="shrink-0 text-[#BBBBBB]" />
               )}
               {node.isOpen ? (
-                <FolderOpen size={15} className="text-sky-400 shrink-0" />
+                <FolderOpen size={15} className="text-[#007ACC] shrink-0" />
               ) : (
-                <Folder size={15} className="text-sky-400 shrink-0" />
+                <Folder size={15} className="text-[#007ACC] shrink-0" />
               )}
             </>
           ) : (
@@ -87,6 +85,11 @@ const FileItem: React.FC<FileItemProps> = ({ node, depth = 0, onContextMenu }) =
           )}
           <span className="truncate">{node.name}</span>
         </div>
+
+        {/* Status dot or dirty file indicator */}
+        {!isFolder && isActive && (
+          <div className="w-2 h-2 rounded-full bg-[#E2C08D] shrink-0 ml-auto" />
+        )}
       </div>
 
       {/* Render Folder Children */}

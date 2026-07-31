@@ -110,24 +110,24 @@ export const BottomPanel: React.FC = () => {
       />
 
       {/* Tabs Header */}
-      <div className="flex items-center justify-between border-b border-white/5 bg-white/[0.02] shrink-0">
-        <div className="flex items-center">
+      <div className="h-9 px-4 flex items-center justify-between border-b border-[#333333] bg-[#1E1E1E] shrink-0">
+        <div className="flex items-center gap-6 h-full">
           {tabs.map((tab) => {
             const isActive = bottomPanelTab === tab.id;
             return (
               <button
                 key={tab.id}
                 onClick={() => setBottomPanelTab(tab.id)}
-                className={`flex items-center gap-1.5 px-3.5 py-2 text-xs border-r border-white/5 transition-colors ${
+                className={`h-full flex items-center gap-1.5 text-[11px] font-bold uppercase transition-colors tracking-wide ${
                   isActive
-                    ? 'text-sky-300 font-bold bg-white/5 border-b-2 border-b-sky-400'
-                    : 'text-muted-foreground hover:text-white hover:bg-white/[0.02]'
+                    ? 'text-[#BBBBBB] border-b-2 border-b-white'
+                    : 'text-[#858585] hover:text-[#BBBBBB]'
                 }`}
               >
                 {tab.icon}
                 <span>{tab.label}</span>
                 {tab.badge !== undefined && tab.badge > 0 && (
-                  <span className="px-1.5 py-0.2 rounded-full bg-sky-500/20 text-sky-300 text-[10px] font-mono">
+                  <span className="px-1.5 py-0.2 rounded-full bg-[#007ACC] text-white text-[10px] font-mono">
                     {tab.badge}
                   </span>
                 )}
@@ -137,17 +137,17 @@ export const BottomPanel: React.FC = () => {
         </div>
 
         {/* Panel Controls */}
-        <div className="flex items-center gap-1 pr-2 text-muted-foreground">
+        <div className="flex items-center gap-1 text-[#858585]">
           <button
             onClick={toggleBottomPanel}
-            className="p-1 hover:bg-white/10 rounded transition-colors"
+            className="p-1 hover:bg-[#333333] hover:text-white rounded transition-colors"
             title="Minimize Panel"
           >
             <ChevronDown size={14} />
           </button>
           <button
             onClick={toggleBottomPanel}
-            className="p-1 hover:bg-white/10 rounded transition-colors"
+            className="p-1 hover:bg-[#333333] hover:text-white rounded transition-colors"
             title="Close Panel"
           >
             <X size={14} />

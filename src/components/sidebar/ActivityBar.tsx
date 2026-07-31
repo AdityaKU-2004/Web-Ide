@@ -25,51 +25,37 @@ export const ActivityBar: React.FC = () => {
 
   return (
     <aside
-      className="w-[56px] flex flex-col justify-between items-center py-2 shrink-0 border-r select-none z-10"
-      style={{
-        backgroundColor: theme.colors.bgActivityBar,
-        borderColor: theme.colors.border,
-      }}
+      className="w-14 flex flex-col justify-between items-center py-4 bg-[#333333] border-r border-[#1E1E1E] shrink-0 select-none z-10"
     >
-      {/* Top Sidebar Icons */}
-      <div className="flex flex-col items-center gap-2 w-full">
+      {/* Top Sidebar Navigation Icons */}
+      <div className="flex flex-col items-center gap-6 w-full">
         {items.map((item) => {
           const isActive = activeSidebarTab === item.id && !sidebarCollapsed;
           return (
             <button
               key={item.id}
               onClick={() => setActiveSidebarTab(item.id)}
-              className={`relative w-full h-11 flex items-center justify-center transition-all group ${
-                isActive ? 'text-sky-400 font-bold' : 'text-muted-foreground hover:text-white'
+              className={`relative w-full flex justify-center py-1 transition-all ${
+                isActive
+                  ? 'border-l-2 border-[#007ACC] text-white'
+                  : 'text-[#858585] hover:text-white border-l-2 border-transparent'
               }`}
               title={item.label}
             >
-              {/* Active Indicator Bar */}
-              {isActive && (
-                <span className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-sky-400 rounded-r" />
-              )}
-              <div
-                className={`p-2 rounded-lg transition-transform group-hover:scale-105 ${
-                  isActive ? 'bg-white/10' : 'group-hover:bg-white/5'
-                }`}
-              >
-                {item.icon}
-              </div>
+              {item.icon}
             </button>
           );
         })}
       </div>
 
       {/* Bottom Settings Icon */}
-      <div className="flex flex-col items-center w-full">
+      <div className="flex flex-col items-center gap-6 mb-2 w-full">
         <button
           onClick={() => setSettingsDialogOpen(true)}
-          className="relative w-full h-11 flex items-center justify-center text-muted-foreground hover:text-white transition-all group"
+          className="w-full flex justify-center text-[#858585] hover:text-white border-l-2 border-transparent transition-colors"
           title="Settings (Ctrl+,)"
         >
-          <div className="p-2 rounded-lg group-hover:bg-white/5 group-hover:scale-105 transition-transform">
-            <Settings size={20} />
-          </div>
+          <Settings size={22} />
         </button>
       </div>
     </aside>

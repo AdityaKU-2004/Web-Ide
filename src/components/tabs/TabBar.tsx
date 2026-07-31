@@ -14,9 +14,9 @@ import { THEMES } from '../../constants/themes';
 
 const getTabIcon = (fileName: string) => {
   const ext = fileName.split('.').pop()?.toLowerCase();
-  if (ext === 'py') return <FileCode2 size={14} className="text-amber-400 shrink-0" />;
-  if (ext === 'md') return <FileText size={14} className="text-sky-400 shrink-0" />;
-  return <FileText size={14} className="text-emerald-400 shrink-0" />;
+  if (ext === 'py') return <FileCode2 size={14} className="text-[#3572A5] shrink-0" />;
+  if (ext === 'md') return <FileText size={14} className="text-[#757575] shrink-0" />;
+  return <FileText size={14} className="text-[#D16D6D] shrink-0" />;
 };
 
 export const TabBar: React.FC = () => {
@@ -27,24 +27,15 @@ export const TabBar: React.FC = () => {
     setActiveFile,
     closeTab,
     closeAllTabs,
-    pinTab,
-    theme: themeId,
   } = useIDEStore();
 
-  const theme = THEMES[themeId] || THEMES['vs-dark'];
   const activeFile = files.find((f) => f.id === activeFileId);
 
   return (
-    <div
-      className="flex flex-col border-b select-none shrink-0"
-      style={{
-        backgroundColor: theme.colors.bgHeader,
-        borderColor: theme.colors.border,
-      }}
-    >
+    <div className="flex flex-col border-b border-[#1E1E1E] select-none shrink-0 bg-[#252526]">
       {/* Tab Row */}
-      <div className="flex items-center justify-between overflow-x-auto no-scrollbar">
-        <div className="flex items-center">
+      <div className="h-9 flex items-center justify-between overflow-x-auto no-scrollbar">
+        <div className="flex h-full items-center">
           {openTabs.map((tab) => {
             const file = files.find((f) => f.id === tab.fileId);
             if (!file) return null;
@@ -55,20 +46,12 @@ export const TabBar: React.FC = () => {
               <div
                 key={tab.fileId}
                 onClick={() => setActiveFile(file.id)}
-                className={`group flex items-center gap-2 px-3 py-2 text-xs border-r border-white/5 cursor-pointer transition-all relative ${
+                className={`group flex h-full items-center gap-2 px-4 text-[12px] border-r cursor-pointer transition-colors relative ${
                   isActive
-                    ? 'bg-sky-500/10 text-sky-300 font-semibold'
-                    : 'hover:bg-white/5 text-muted-foreground hover:text-white'
+                    ? 'bg-[#1E1E1E] text-white font-medium border-t-2 border-t-[#007ACC] border-r-[#252526]'
+                    : 'hover:bg-[#2A2D2E] text-[#969696] hover:text-white border-r-[#1E1E1E]'
                 }`}
-                style={{
-                  backgroundColor: isActive ? theme.colors.bgEditor : undefined,
-                }}
               >
-                {/* Active Accent Top Border */}
-                {isActive && (
-                  <span className="absolute top-0 left-0 right-0 h-0.5 bg-sky-400" />
-                )}
-
                 {/* Tab File Icon */}
                 {getTabIcon(file.name)}
 
@@ -77,7 +60,7 @@ export const TabBar: React.FC = () => {
 
                 {/* Unsaved / Dirty Circle or Pin */}
                 {tab.isDirty ? (
-                  <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" title="Unsaved changes" />
+                  <span className="w-2 h-2 rounded-full bg-[#E2C08D] shrink-0" title="Unsaved changes" />
                 ) : tab.isPinned ? (
                   <Pin size={12} className="text-amber-400 shrink-0" fill="currentColor" />
                 ) : null}
@@ -88,7 +71,7 @@ export const TabBar: React.FC = () => {
                     e.stopPropagation();
                     closeTab(file.id);
                   }}
-                  className="p-0.5 rounded opacity-0 group-hover:opacity-100 hover:bg-white/20 transition-all text-muted-foreground hover:text-white ml-1"
+                  className="p-0.5 rounded opacity-60 group-hover:opacity-100 hover:bg-[#333333] transition-all text-[#969696] hover:text-white ml-1"
                   title="Close tab"
                 >
                   <X size={12} />
@@ -98,12 +81,12 @@ export const TabBar: React.FC = () => {
           })}
         </div>
 
-        {/* Tab Controls (Close All, Split View) */}
+        {/* Tab Controls (Close All) */}
         {openTabs.length > 0 && (
-          <div className="flex items-center gap-1 px-2 text-muted-foreground">
+          <div className="flex items-center gap-1 px-2 text-[#858585]">
             <button
               onClick={() => closeAllTabs()}
-              className="p-1 rounded hover:bg-white/10 transition-colors"
+              className="p-1 rounded hover:bg-[#333333] transition-colors hover:text-white"
               title="Close all tabs"
             >
               <XCircle size={14} />
@@ -114,10 +97,10 @@ export const TabBar: React.FC = () => {
 
       {/* Breadcrumbs Row */}
       {activeFile && (
-        <div className="flex items-center gap-1 px-3 py-1 text-[11px] font-mono text-muted-foreground border-t border-white/5 bg-white/[0.02]">
-          <span>Weather App</span>
+        <div className="flex items-center gap-1 px-3 py-1 text-[11px] font-mono text-[#858585] border-t border-[#1E1E1E] bg-[#1E1E1E]">
+          <span>Weather-App-Pro</span>
           <ChevronRight size={12} />
-          <span className="text-sky-300 font-semibold">{activeFile.name}</span>
+          <span className="text-white font-semibold">{activeFile.name}</span>
         </div>
       )}
     </div>
