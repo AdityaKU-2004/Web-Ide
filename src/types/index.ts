@@ -152,10 +152,13 @@ export interface ExecutionResult {
 
 export interface ToastNotification {
   id: string;
-  type: 'success' | 'error' | 'warning' | 'info';
+  type: 'success' | 'error' | 'warning' | 'info' | 'loading';
   title: string;
   message?: string;
   duration?: number;
+  persistent?: boolean;
+  onUndo?: () => void;
+  undoLabel?: string;
 }
 
 export interface CommandItem {

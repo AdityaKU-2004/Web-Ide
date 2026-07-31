@@ -28,7 +28,33 @@ export const useTheme = () => {
 
 export const useToast = () => {
   const { toasts, addToast, removeToast } = useIDEStore();
-  return { toasts, addToast, removeToast };
+
+  const success = (title: string, message?: string, options?: { duration?: number; onUndo?: () => void }) =>
+    addToast({ type: 'success', title, message, ...options });
+
+  const error = (title: string, message?: string, options?: { duration?: number }) =>
+    addToast({ type: 'error', title, message, ...options });
+
+  const warning = (title: string, message?: string, options?: { duration?: number }) =>
+    addToast({ type: 'warning', title, message, ...options });
+
+  const info = (title: string, message?: string, options?: { duration?: number }) =>
+    addToast({ type: 'info', title, message, ...options });
+
+  const loading = (title: string, message?: string) =>
+    addToast({ type: 'loading', title, message, persistent: true });
+
+  return {
+    toasts,
+    addToast,
+    removeToast,
+    dismiss: removeToast,
+    success,
+    error,
+    warning,
+    info,
+    loading,
+  };
 };
 
 export const useSettings = () => {

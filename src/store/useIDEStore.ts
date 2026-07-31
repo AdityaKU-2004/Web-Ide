@@ -15,6 +15,7 @@ import {
 } from '../types';
 import { INITIAL_DIAGNOSTICS, INITIAL_FILES, MOCK_PACKAGES } from '../data/mockData';
 import { deleteFileFromDB, saveAllFilesToDB, saveFileToDB, saveSettingToDB } from '../services/db';
+import { pythonRuntime } from '../services/python/Runtime';
 
 interface IDEState {
   // Theme & Appearance
@@ -492,36 +493,44 @@ export const useIDEStore = create<IDEState>((set, get) => ({
       message: `Running ${activeFile.name}...`,
     });
 
-    // Simulate async Python execution with realistic output logs
-    setTimeout(() => {
-      const startTime = Date.now();
-      const outputText = `==================================================\n ☀️ Welcome to PyLite Weather Analytics Engine\n Python Runtime: 3.11.8 (Pyodide Wasm Ready)\n==================================================\n\n[1/3] Fetching current weather for 'San Francisco'...\n  📍 Location:   San francisco, US\n  🌡️ Temp:       22.4°C (Feels like 21.8°C)\n  💧 Humidity:   62% (Comfort Index: Optimal / Comfortable)\n  💨 Wind Speed: 14.2 km/h\n  ☁️ Condition:  Partly Cloudy\n\n[2/3] Generating 5-day forecast simulation...\n  📅 Day +1: High 25.9°C | Low 18.2°C | Sunny\n  📅 Day +2: High 22.1°C | Low 14.4°C | Rain Showers\n  📅 Day +3: High 24.8°C | Low 17.1°C | Partly Cloudy\n  📅 Day +4: High 23.5°C | Low 15.8°C | Clear\n  📅 Day +5: High 21.0°C | Low 13.9°C | Overcast\n\n[3/3] Execution completed successfully!\n[12:00:02] [SUCCESS] All tasks executed without errors.\n`;
+    pythonRuntime
+      .executeScript(activeFile, files)
+      .then((result) => {
+        set((state) => ({
+          isExecuting: false,
+          outputs: [result, ...state.outputs],
+        }));
 
-      const result: ExecutionResult = {
-        stdout: outputText,
-        stderr: '',
-        exitCode: 0,
-        executionTimeMs: 148,
-        memoryUsedMb: 16.4,
-        timestamp: new Date().toLocaleTimeString(),
-      };
-
-      set((state) => ({
-        isExecuting: false,
-        outputs: [result, ...state.outputs],
-      }));
-
-      addTerminalEntry({
-        type: 'success',
-        text: `[Process exited with code 0 in 148ms]`,
+        if (result.exitCode === 0) {
+          addTerminalEntry({
+            type: 'success',
+            text: `[Process exited with code 0 in ${result.executionTimeMs}ms]`,
+          });
+          addToast({
+            type: 'success',
+            title: 'Execution Finished',
+            message: `${activeFile.name} completed successfully in ${result.executionTimeMs}ms`,
+          });
+        } else {
+          addTerminalEntry({
+            type: 'error',
+            text: `[Process exited with code 1 in ${result.executionTimeMs}ms]`,
+          });
+          addToast({
+            type: 'error',
+            title: 'Execution Error',
+            message: `${activeFile.name} exited with errors`,
+          });
+        }
+      })
+      .catch((err) => {
+        set({ isExecuting: false });
+        addToast({
+          type: 'error',
+          title: 'Execution Failed',
+          message: String(err),
+        });
       });
-
-      addToast({
-        type: 'success',
-        title: 'Execution Finished',
-        message: `${activeFile.name} completed successfully in 148ms`,
-      });
-    }, 800);
   },
 
   debugCurrentFile: () => {

@@ -4,6 +4,7 @@ import { TerminalHeader } from './TerminalHeader';
 import { History } from './History';
 import { CommandInput } from './CommandInput';
 import { parseAndExecuteCommand } from '../../commands';
+import { pythonRuntime } from '../../services/python/Runtime';
 
 export const Terminal: React.FC = () => {
   const {
@@ -28,6 +29,9 @@ export const Terminal: React.FC = () => {
   }, [terminalEntries]);
 
   const handleCommandSubmit = (command: string) => {
+    const trimmed = command.trim();
+    if (!trimmed) return;
+
     // Save to history
     setCommandHistory((prev) => [...prev, command]);
     setHistoryIndex(-1);
@@ -38,7 +42,66 @@ export const Terminal: React.FC = () => {
       text: command,
     });
 
-    // Execute via modular command parser
+    const parts = trimmed.split(/\s+/);
+    const cmd = parts[0].toLowerCase();
+    const args = parts.slice(1);
+
+    const storeState = useIDEStore.getState();
+
+    if (cmd === 'python' || cmd === 'python3') {
+      if (args.length === 0) {
+        addTerminalEntry({
+          type: 'system',
+          text: `Python 3.11.8 (Pyodide Wasm Engine)\nType "help" or run 'python <script.py>'`,
+        });
+        return;
+      }
+
+      const targetFileName = args[0];
+      const targetFile = storeState.files.find(
+        (f) => f.name.toLowerCase() === targetFileName.toLowerCase() && f.type === 'file'
+      );
+
+      if (!targetFile) {
+        addTerminalEntry({
+          type: 'error',
+          text: `python: can't open file '${targetFileName}': No such file in workspace`,
+        });
+        return;
+      }
+
+      // Execute script with Pyodide runtime
+      pythonRuntime
+        .executeScript(targetFile, storeState.files)
+        .then((res) => {
+          if (res.stdout) {
+            addTerminalEntry({ type: 'output', text: res.stdout });
+          }
+          if (res.stderr) {
+            addTerminalEntry({ type: 'error', text: res.stderr });
+          }
+          addTerminalEntry({
+            type: res.exitCode === 0 ? 'success' : 'error',
+            text: `[Process exited with code ${res.exitCode} in ${res.executionTimeMs}ms]`,
+          });
+        })
+        .catch((err) => {
+          addTerminalEntry({ type: 'error', text: String(err) });
+        });
+
+      return;
+    }
+
+    if (cmd === 'ls') {
+      const fileNames = storeState.files.map((f) => (f.type === 'folder' ? `${f.name}/` : f.name)).join('  ');
+      addTerminalEntry({
+        type: 'output',
+        text: fileNames || 'workspace is empty',
+      });
+      return;
+    }
+
+    // Fallback to standard command parser
     const result = parseAndExecuteCommand(command, commandHistory);
 
     if (result.type === 'clear') {
