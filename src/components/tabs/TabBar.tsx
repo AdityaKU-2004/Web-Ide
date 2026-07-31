@@ -5,9 +5,6 @@ import {
   FileCode2,
   FileText,
   ChevronRight,
-  Split,
-  Maximize2,
-  XCircle,
   Play,
 } from 'lucide-react';
 import { useIDEStore } from '../../store/useIDEStore';
@@ -27,10 +24,7 @@ export const TabBar: React.FC = () => {
     files,
     setActiveFile,
     closeTab,
-    closeAllTabs,
-    runCurrentFile,
     runFile,
-    isExecuting,
   } = useIDEStore();
 
   const activeFile = files.find((f) => f.id === activeFileId);
@@ -85,29 +79,8 @@ export const TabBar: React.FC = () => {
           })}
         </div>
 
-        {/* Tab Controls (Run File & Close All) */}
+        {/* Tab Controls */}
         <div className="flex items-center gap-1 px-2 shrink-0">
-          {activeFile && (
-            <button
-              onClick={() => runCurrentFile()}
-              disabled={isExecuting}
-              className="flex items-center gap-1.5 px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 disabled:opacity-50 text-white rounded text-[11px] font-semibold transition-colors shadow-sm"
-              title={`Run ${activeFile.name}`}
-            >
-              <Play size={12} fill="currentColor" />
-              <span>Run File</span>
-            </button>
-          )}
-
-          {openTabs.length > 0 && (
-            <button
-              onClick={() => closeAllTabs()}
-              className="p-1 rounded hover:bg-[#333333] transition-colors text-[#858585] hover:text-white"
-              title="Close all tabs"
-            >
-              <XCircle size={14} />
-            </button>
-          )}
         </div>
       </div>
 
