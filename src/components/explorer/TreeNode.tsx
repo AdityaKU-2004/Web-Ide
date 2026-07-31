@@ -7,6 +7,7 @@ import {
   FileText,
   Folder,
   FolderOpen,
+  Play,
 } from 'lucide-react';
 import { FileNode } from '../../types';
 import { useIDEStore } from '../../store/useIDEStore';
@@ -31,6 +32,7 @@ export const TreeNode: React.FC<TreeNodeProps> = ({ node, depth = 0, onContextMe
     activeFileId,
     openFileInTab,
     toggleFolderOpen,
+    runFile,
   } = useIDEStore();
 
   const isActive = activeFileId === node.id;
@@ -109,8 +111,20 @@ export const TreeNode: React.FC<TreeNodeProps> = ({ node, depth = 0, onContextMe
           <span className="truncate">{node.name}</span>
         </div>
 
-        {!isFolder && isActive && (
-          <div className="w-2 h-2 rounded-full bg-[#E2C08D] shrink-0 ml-auto" />
+        {!isFolder && (
+          <div className="flex items-center gap-1 shrink-0 ml-auto">
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                runFile(node.id);
+              }}
+              className="p-1 rounded opacity-0 group-hover:opacity-100 hover:bg-emerald-500/20 text-emerald-400 hover:text-emerald-300 transition-all"
+              title={`Run ${node.name}`}
+            >
+              <Play size={12} fill="currentColor" />
+            </button>
+            {isActive && <div className="w-2 h-2 rounded-full bg-[#E2C08D] shrink-0" />}
+          </div>
         )}
       </div>
 

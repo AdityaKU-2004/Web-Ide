@@ -80,6 +80,7 @@ interface IDEState {
   isExecuting: boolean;
   isDebugMode: boolean;
   runCurrentFile: () => void;
+  runFile: (fileId: string) => void;
   debugCurrentFile: () => void;
   stopExecution: () => void;
 
@@ -505,6 +506,19 @@ export const useIDEStore = create<IDEState>((set, get) => ({
           outputs: [result, ...state.outputs],
         }));
 
+        if (result.stdout) {
+          addTerminalEntry({
+            type: 'output',
+            text: result.stdout,
+          });
+        }
+        if (result.stderr) {
+          addTerminalEntry({
+            type: 'error',
+            text: result.stderr,
+          });
+        }
+
         if (result.exitCode === 0) {
           addTerminalEntry({
             type: 'success',
@@ -535,6 +549,15 @@ export const useIDEStore = create<IDEState>((set, get) => ({
           message: String(err),
         });
       });
+  },
+
+  runFile: (fileId: string) => {
+    const { files, openFileInTab } = get();
+    const targetFile = files.find((f) => f.id === fileId);
+    if (!targetFile || targetFile.type !== 'file') return;
+
+    openFileInTab(fileId);
+    get().runCurrentFile();
   },
 
   debugCurrentFile: () => {

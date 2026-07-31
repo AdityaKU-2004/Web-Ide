@@ -92,6 +92,48 @@ export const Terminal: React.FC = () => {
       return;
     }
 
+    if (cmd === 'pip') {
+      const sub = args[0]?.toLowerCase();
+      if (sub === 'install') {
+        const pkg = args[1];
+        if (!pkg) {
+          addTerminalEntry({ type: 'error', text: 'pip install: error: missing package name' });
+          return;
+        }
+        addTerminalEntry({ type: 'system', text: `Installing '${pkg}' in Pyodide runtime...` });
+        storeState.installPackage(pkg);
+        addTerminalEntry({
+          type: 'success',
+          text: `Successfully installed ${pkg}`,
+        });
+        return;
+      } else if (sub === 'list') {
+        const pkgs = storeState.packages.map((p) => `${p.name} (${p.version})`).join('\n');
+        addTerminalEntry({
+          type: 'output',
+          text: `Installed packages:\n${pkgs || 'No custom packages installed'}`,
+        });
+        return;
+      }
+    }
+
+    if (cmd === 'cat') {
+      const fileName = args[0];
+      if (!fileName) {
+        addTerminalEntry({ type: 'error', text: 'cat: missing filename' });
+        return;
+      }
+      const targetFile = storeState.files.find(
+        (f) => f.name.toLowerCase() === fileName.toLowerCase() && f.type === 'file'
+      );
+      if (!targetFile) {
+        addTerminalEntry({ type: 'error', text: `cat: ${fileName}: No such file in workspace` });
+      } else {
+        addTerminalEntry({ type: 'output', text: targetFile.content || '(empty file)' });
+      }
+      return;
+    }
+
     if (cmd === 'ls') {
       const fileNames = storeState.files.map((f) => (f.type === 'folder' ? `${f.name}/` : f.name)).join('  ');
       addTerminalEntry({

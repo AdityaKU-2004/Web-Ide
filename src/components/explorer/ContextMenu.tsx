@@ -8,6 +8,7 @@ import {
   ExternalLink,
   ChevronDown,
   ChevronRight,
+  Play,
 } from 'lucide-react';
 import { FileNode } from '../../types';
 import { useIDEStore } from '../../store/useIDEStore';
@@ -26,6 +27,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({ x, y, node, onClose })
     setDeleteFileDialog,
     addToast,
     toggleFolderOpen,
+    runFile,
   } = useIDEStore();
 
   const handleCopyPath = () => {
@@ -56,6 +58,22 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({ x, y, node, onClose })
         {node.name}
       </div>
       <div className="my-1 border-t border-[#333333]" />
+
+      {node.type === 'file' && (
+        <>
+          <button
+            onClick={() => {
+              runFile(node.id);
+              onClose();
+            }}
+            className="w-full text-left px-2 py-1.5 rounded flex items-center gap-2 hover:bg-emerald-900/40 text-emerald-400 font-semibold transition-colors"
+          >
+            <Play size={13} fill="currentColor" />
+            <span>Run {node.name}</span>
+          </button>
+          <div className="my-1 border-t border-[#333333]" />
+        </>
+      )}
 
       {node.type === 'folder' ? (
         <>

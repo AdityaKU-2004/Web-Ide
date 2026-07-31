@@ -8,6 +8,7 @@ import {
   Split,
   Maximize2,
   XCircle,
+  Play,
 } from 'lucide-react';
 import { useIDEStore } from '../../store/useIDEStore';
 import { THEMES } from '../../constants/themes';
@@ -27,6 +28,9 @@ export const TabBar: React.FC = () => {
     setActiveFile,
     closeTab,
     closeAllTabs,
+    runCurrentFile,
+    runFile,
+    isExecuting,
   } = useIDEStore();
 
   const activeFile = files.find((f) => f.id === activeFileId);
@@ -81,26 +85,47 @@ export const TabBar: React.FC = () => {
           })}
         </div>
 
-        {/* Tab Controls (Close All) */}
-        {openTabs.length > 0 && (
-          <div className="flex items-center gap-1 px-2 text-[#858585]">
+        {/* Tab Controls (Run File & Close All) */}
+        <div className="flex items-center gap-1 px-2 shrink-0">
+          {activeFile && (
+            <button
+              onClick={() => runCurrentFile()}
+              disabled={isExecuting}
+              className="flex items-center gap-1.5 px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 disabled:opacity-50 text-white rounded text-[11px] font-semibold transition-colors shadow-sm"
+              title={`Run ${activeFile.name}`}
+            >
+              <Play size={12} fill="currentColor" />
+              <span>Run File</span>
+            </button>
+          )}
+
+          {openTabs.length > 0 && (
             <button
               onClick={() => closeAllTabs()}
-              className="p-1 rounded hover:bg-[#333333] transition-colors hover:text-white"
+              className="p-1 rounded hover:bg-[#333333] transition-colors text-[#858585] hover:text-white"
               title="Close all tabs"
             >
               <XCircle size={14} />
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       {/* Breadcrumbs Row */}
       {activeFile && (
-        <div className="flex items-center gap-1 px-3 py-1 text-[11px] font-mono text-[#858585] border-t border-[#1E1E1E] bg-[#1E1E1E]">
-          <span>Weather-App-Pro</span>
-          <ChevronRight size={12} />
-          <span className="text-white font-semibold">{activeFile.name}</span>
+        <div className="flex items-center justify-between px-3 py-1 text-[11px] font-mono text-[#858585] border-t border-[#1E1E1E] bg-[#1E1E1E]">
+          <div className="flex items-center gap-1">
+            <span>workspace</span>
+            <ChevronRight size={12} />
+            <span className="text-white font-semibold">{activeFile.name}</span>
+          </div>
+          <button
+            onClick={() => runFile(activeFile.id)}
+            className="flex items-center gap-1 text-emerald-400 hover:text-emerald-300 font-semibold text-[10px] tracking-wide uppercase transition-colors"
+          >
+            <Play size={11} fill="currentColor" />
+            <span>Run</span>
+          </button>
         </div>
       )}
     </div>
