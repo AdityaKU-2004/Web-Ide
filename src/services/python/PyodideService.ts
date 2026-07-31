@@ -44,6 +44,10 @@ class PyodideService {
     try {
       this.setStatus('LOADING', 'Initializing Pyodide Python 3.11 WebAssembly Runtime...');
 
+      const runtimeBase = typeof chrome !== 'undefined' && chrome.runtime?.getURL
+        ? chrome.runtime.getURL('pyodide/')
+        : '/pyodide/';
+
       // Create Web Worker from Blob
       const blob = new Blob([PYTHON_WORKER_SCRIPT], { type: 'application/javascript' });
       const workerUrl = URL.createObjectURL(blob);
@@ -59,27 +63,19 @@ class PyodideService {
         this.pendingCallbacks.set('init', { resolve, reject });
       });
 
-      this.worker.postMessage({ id: 'init', type: 'INIT' });
+      this.worker.postMessage({ id: 'init', type: 'INIT', payload: { runtimeBase } });
 
-      // Timeout fallback if CDN is slow or offline
-      const result = await Promise.race([
+      await Promise.race([
         initPromise,
-        new Promise((res) => setTimeout(() => res('TIMEOUT'), 8000)),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Pyodide initialization timed out after 30s.')), 30000)),
       ]);
-
-      if (result === 'TIMEOUT') {
-        console.warn('Pyodide initialization timed out, using simulated local Pyodide interpreter mode.');
-        this.isInitialized = true;
-        this.setStatus('READY', 'Python 3.11 (Offline/Cached)');
-        return true;
-      }
 
       this.isInitialized = true;
       this.setStatus('READY', `Python ${this.pythonVersion} (Pyodide Wasm Ready)`);
       return true;
     } catch (err) {
       console.error('Pyodide Init Failed:', err);
-      this.setStatus('READY', 'Python 3.11 (Offline Sandbox)');
+      this.setStatus('ERROR', err instanceof Error ? err.message : 'Pyodide runtime failed to initialize.');
       return false;
     }
   }

@@ -1,6 +1,7 @@
 /**
  * Typed Messaging Service for Extension & Browser Communication
  */
+import { getBrowserApi } from './browserApi';
 
 export type ExtensionMessageType =
   | 'GET_STATUS'
@@ -34,10 +35,11 @@ class ExtensionMessageService {
   private listeners: Set<MessageListener> = new Set();
 
   constructor() {
-    if (typeof window !== 'undefined' && typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
-      chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-        this.notifyListeners(message, sender, sendResponse);
-        return true; // Keep channel open for async response
+    const api = getBrowserApi();
+    if (typeof window !== 'undefined' && api?.runtime?.onMessage?.addListener) {
+      api.runtime.onMessage.addListener((message, sender, sendResponse) => {
+        this.notifyListeners(message as ExtensionMessage, sender, sendResponse);
+        return true;
       });
     }
   }
@@ -53,22 +55,20 @@ class ExtensionMessageService {
       timestamp: Date.now(),
     };
 
-    if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
+    const api = getBrowserApi();
+    if (api?.runtime?.sendMessage) {
       return new Promise((resolve) => {
-        chrome.runtime.sendMessage(msg, (response) => {
-          if (chrome.runtime.lastError) {
-            resolve({
-              success: false,
-              error: chrome.runtime.lastError.message,
-            });
+        api.runtime.sendMessage(msg, (response) => {
+          const error = api.runtime?.getLastError?.();
+          if (error) {
+            resolve({ success: false, error: error.message });
           } else {
-            resolve(response || { success: true });
+            resolve((response as ExtensionMessageResponse<TRes>) || { success: true });
           }
         });
       });
     }
 
-    // In-memory fallback
     this.notifyListeners(msg);
     return { success: true };
   }

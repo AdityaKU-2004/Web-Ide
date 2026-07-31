@@ -6,6 +6,7 @@
 export const PYTHON_WORKER_SCRIPT = `
 let pyodide = null;
 let isReady = false;
+let runtimeBase = '/pyodide/';
 
 self.onmessage = async function(e) {
   const { id, type, payload } = e.data;
@@ -13,12 +14,13 @@ self.onmessage = async function(e) {
   try {
     if (type === 'INIT') {
       if (!isReady) {
-        self.postMessage({ id, type: 'STATUS', status: 'LOADING', progress: 'Loading Pyodide WebAssembly runtime...' });
+        runtimeBase = payload?.runtimeBase || runtimeBase;
+        self.postMessage({ id, type: 'STATUS', status: 'LOADING', progress: 'Loading bundled Pyodide WebAssembly runtime...' });
         
         try {
-          importScripts("https://cdn.jsdelivr.net/pyodide/v0.25.1/full/pyodide.js");
+          importScripts(runtimeBase + 'pyodide.js');
           pyodide = await loadPyodide({
-            indexURL: "https://cdn.jsdelivr.net/pyodide/v0.25.1/full/",
+            indexURL: runtimeBase,
             stdout: (text) => {
               self.postMessage({ type: 'STDOUT', text });
             },
@@ -27,7 +29,6 @@ self.onmessage = async function(e) {
             }
           });
 
-          // Mount workspace directory
           pyodide.FS.mkdir('/workspace');
           pyodide.FS.chdir('/workspace');
           
@@ -54,7 +55,6 @@ if '/workspace' not in sys.path:
       const { code, filename, vfs } = payload;
       const startTime = performance.now();
 
-      // Synchronize virtual filesystem in Pyodide MEMFS
       if (vfs) {
         for (const [path, content] of Object.entries(vfs)) {
           try {
@@ -71,7 +71,6 @@ if '/workspace' not in sys.path:
         }
       }
 
-      // Execute Python code
       try {
         await pyodide.runPythonAsync(code);
         const duration = Math.round(performance.now() - startTime);

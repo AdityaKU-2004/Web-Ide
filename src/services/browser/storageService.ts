@@ -1,6 +1,7 @@
 /**
  * Unified Storage Service for Chrome/Firefox extension and fallback IndexedDB
  */
+import { getBrowserApi } from './browserApi';
 import { db } from '../db';
 
 export interface StorageAdapter {
@@ -12,29 +13,30 @@ export interface StorageAdapter {
 }
 
 class ExtensionStorageService implements StorageAdapter {
-  private isChromeExtension(): boolean {
-    return (
-      typeof window !== 'undefined' &&
-      typeof chrome !== 'undefined' &&
-      !!chrome.storage &&
-      !!chrome.storage.local
-    );
+  private getExtensionStorage() {
+    const api = getBrowserApi();
+    return api?.storage?.local;
+  }
+
+  private isExtensionStorageAvailable(): boolean {
+    return Boolean(this.getExtensionStorage());
   }
 
   async get<T>(key: string, defaultValue: T): Promise<T> {
-    if (this.isChromeExtension()) {
+    const storage = this.getExtensionStorage();
+    if (this.isExtensionStorageAvailable() && storage?.get) {
       return new Promise((resolve) => {
-        chrome.storage.local.get([key], (result) => {
-          if (chrome.runtime.lastError || result[key] === undefined) {
+        storage.get([key], (result) => {
+          const value = result[key];
+          if (value === undefined) {
             resolve(defaultValue);
           } else {
-            resolve(result[key] as T);
+            resolve(value as T);
           }
         });
       });
     }
 
-    // Fallback to IndexedDB (Dexie)
     try {
       const record = await db.preferences.get(key);
       return record ? (record.value as T) : defaultValue;
@@ -44,11 +46,13 @@ class ExtensionStorageService implements StorageAdapter {
   }
 
   async set<T>(key: string, value: T): Promise<void> {
-    if (this.isChromeExtension()) {
+    const storage = this.getExtensionStorage();
+    if (this.isExtensionStorageAvailable() && storage?.set) {
       return new Promise((resolve, reject) => {
-        chrome.storage.local.set({ [key]: value }, () => {
-          if (chrome.runtime.lastError) {
-            reject(chrome.runtime.lastError);
+        storage.set({ [key]: value }, () => {
+          const runtime = getBrowserApi()?.runtime;
+          if (runtime?.lastError || runtime?.getLastError?.()) {
+            reject(runtime?.getLastError?.() ?? { message: 'Storage write failed' });
           } else {
             resolve();
           }
@@ -56,14 +60,14 @@ class ExtensionStorageService implements StorageAdapter {
       });
     }
 
-    // Fallback to IndexedDB
     await db.preferences.put({ key, value });
   }
 
   async remove(key: string): Promise<void> {
-    if (this.isChromeExtension()) {
+    const storage = this.getExtensionStorage();
+    if (this.isExtensionStorageAvailable() && storage?.remove) {
       return new Promise((resolve) => {
-        chrome.storage.local.remove([key], () => resolve());
+        storage.remove([key], () => resolve());
       });
     }
 
@@ -71,9 +75,10 @@ class ExtensionStorageService implements StorageAdapter {
   }
 
   async clear(): Promise<void> {
-    if (this.isChromeExtension()) {
+    const storage = this.getExtensionStorage();
+    if (this.isExtensionStorageAvailable() && storage?.clear) {
       return new Promise((resolve) => {
-        chrome.storage.local.clear(() => resolve());
+        storage.clear(() => resolve());
       });
     }
 
@@ -81,13 +86,13 @@ class ExtensionStorageService implements StorageAdapter {
   }
 
   async getBytesInUse(): Promise<number> {
-    if (this.isChromeExtension() && chrome.storage.local.getBytesInUse) {
+    const storage = this.getExtensionStorage();
+    if (this.isExtensionStorageAvailable() && storage?.getBytesInUse) {
       return new Promise((resolve) => {
-        chrome.storage.local.getBytesInUse(null, (bytes) => resolve(bytes || 0));
+        storage.getBytesInUse(null, (bytes) => resolve(bytes || 0));
       });
     }
 
-    // Estimate storage usage in web browser
     if (navigator.storage && navigator.storage.estimate) {
       const estimate = await navigator.storage.estimate();
       return estimate.usage || 0;

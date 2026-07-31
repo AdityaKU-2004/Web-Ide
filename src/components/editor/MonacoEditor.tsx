@@ -1,8 +1,10 @@
 import React, { useRef, useEffect, useState } from 'react';
-import Editor, { OnMount } from '@monaco-editor/react';
+import Editor, { OnMount, loader } from '@monaco-editor/react';
 import { useIDEStore } from '../../store/useIDEStore';
 import { THEMES } from '../../constants/themes';
-import { Code2, Command, FileCode2 } from 'lucide-react';
+import { Code2, Command } from 'lucide-react';
+
+loader.config({ paths: { vs: '/vs' } });
 
 export const MonacoEditor: React.FC = () => {
   const {
@@ -305,6 +307,14 @@ export const MonacoEditor: React.FC = () => {
         theme={getMonacoThemeName()}
         onChange={(val) => updateFileContent(activeFile.id, val || '')}
         onMount={handleEditorMount}
+        beforeMount={(monaco) => {
+          if (typeof window !== 'undefined') {
+            monaco.languages.typescript.javascriptDefaults.setDiagnosticsOptions({
+              noSemanticValidation: true,
+              noSyntaxValidation: false,
+            });
+          }
+        }}
         options={{
           fontSize: settings.fontSize,
           fontFamily: settings.fontFamily,
