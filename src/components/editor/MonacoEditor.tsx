@@ -273,17 +273,11 @@ export const MonacoEditor: React.FC = () => {
 
           <div className="flex items-center gap-3 w-full">
             <button
-              onClick={() => openFileInTab('file-main-py')}
+              onClick={() => setCommandPaletteOpen(true)}
               className="flex-1 py-2 rounded-md bg-[#007ACC] hover:bg-[#005999] text-white font-semibold text-xs transition-colors flex items-center justify-center gap-1.5"
             >
-              <FileCode2 size={15} />
-              <span>Open main.py</span>
-            </button>
-            <button
-              onClick={() => setCommandPaletteOpen(true)}
-              className="px-3 py-2 rounded-md bg-[#333333] hover:bg-[#454545] text-white font-medium text-xs transition-colors"
-            >
-              <Command size={14} />
+              <Command size={15} />
+              <span>Open Command Palette</span>
             </button>
           </div>
         </div>
